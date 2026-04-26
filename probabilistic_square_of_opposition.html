@@ -1,0 +1,261 @@
+
+<style>
+h2.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+*{box-sizing:border-box}
+.wrap{padding:1rem 0;font-size:14px;color:var(--color-text-primary)}
+.section-label{font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--color-text-tertiary);text-transform:uppercase;margin:0 0 .5rem}
+.card{background:var(--color-background-primary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-lg);padding:1rem 1.25rem;margin-bottom:1rem}
+.controls{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:1rem;align-items:center}
+.ctrl-group{display:flex;flex-direction:column;gap:4px;min-width:160px;flex:1}
+.ctrl-label{font-size:12px;color:var(--color-text-secondary)}
+.val-badge{font-size:13px;font-weight:500;color:var(--color-text-primary);min-width:42px}
+input[type=range]{width:100%}
+.sq-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1rem}
+.sq-cell{padding:.75rem 1rem;border-radius:var(--border-radius-md);border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary);transition:background .3s,border-color .3s}
+.sq-cell.active{border-color:#185FA5}
+.sq-cell-label{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.05em;margin-bottom:4px;color:var(--color-text-tertiary)}
+.sq-cell-prop{font-size:14px;font-weight:500;margin-bottom:2px}
+.sq-cell-val{font-size:12px;color:var(--color-text-secondary)}
+.prob-bar-wrap{height:8px;background:var(--color-background-secondary);border-radius:4px;overflow:hidden;margin-top:6px}
+.prob-bar{height:100%;border-radius:4px;transition:width .4s,background .4s}
+.rel-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:1rem}
+.rel-item{font-size:12px;padding:.5rem .75rem;border-radius:var(--border-radius-md);border:.5px solid var(--color-border-tertiary);background:var(--color-background-secondary)}
+.rel-name{font-weight:500;margin-bottom:2px}
+.rel-desc{color:var(--color-text-secondary)}
+.rel-status{display:inline-block;margin-top:4px;padding:2px 8px;border-radius:12px;font-size:11px;font-weight:500}
+.status-holds{background:#E1F5EE;color:#0F6E56}
+.status-fails{background:#FCEBEB;color:#A32D2D}
+.status-prob{background:#E6F1FB;color:#185FA5}
+.chart-wrap{position:relative;width:100%;height:180px}
+.inference-box{background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:.75rem 1rem;margin-top:.5rem;font-size:13px;color:var(--color-text-secondary);line-height:1.6}
+.inference-box strong{color:var(--color-text-primary)}
+.tabs{display:flex;gap:6px;margin-bottom:1rem}
+.tab{padding:4px 14px;border:.5px solid var(--color-border-secondary);border-radius:20px;font-size:12px;cursor:pointer;background:transparent;color:var(--color-text-secondary);transition:all .15s}
+.tab.active{background:var(--color-text-primary);color:var(--color-background-primary);border-color:var(--color-text-primary)}
+</style>
+<div class="wrap">
+<h2 class="sr-only">Interactive Probabilistic Square of Opposition — adjust the probability of "All S is M" and see how subaltern and contrary relationships change across the square.</h2>
+
+<div class="tabs">
+  <button class="tab active" onclick="setTab('square')">Square of opposition</button>
+  <button class="tab" onclick="setTab('dist')">Distribution view</button>
+  <button class="tab" onclick="setTab('syllogism')">Syllogism builder</button>
+</div>
+
+<div id="tab-square">
+  <div class="card">
+    <div class="section-label">Input proposition</div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Probability of "All S is M"</span>
+        <input type="range" id="p-all" min="0" max="100" value="75" step="1" oninput="update()">
+      </div>
+      <span class="val-badge" id="p-all-val">75%</span>
+    </div>
+    <div style="font-size:13px;color:var(--color-text-secondary)">In a noisy dataset, <strong id="prem-text" style="color:var(--color-text-primary)">75% of S is M</strong>. What follows for the other propositions?</div>
+  </div>
+
+  <div class="sq-grid">
+    <div class="sq-cell" id="cell-A">
+      <div class="sq-cell-label">A — Universal affirmative</div>
+      <div class="sq-cell-prop">All S is M</div>
+      <div class="sq-cell-val" id="val-A">P = 0.75</div>
+      <div class="prob-bar-wrap"><div class="prob-bar" id="bar-A"></div></div>
+    </div>
+    <div class="sq-cell" id="cell-E">
+      <div class="sq-cell-label">E — Universal negative</div>
+      <div class="sq-cell-prop">No S is M</div>
+      <div class="sq-cell-val" id="val-E">P = 0.25</div>
+      <div class="prob-bar-wrap"><div class="prob-bar" id="bar-E"></div></div>
+    </div>
+    <div class="sq-cell" id="cell-I">
+      <div class="sq-cell-label">I — Particular affirmative</div>
+      <div class="sq-cell-prop">Some S is M</div>
+      <div class="sq-cell-val" id="val-I">P = 0.98</div>
+      <div class="prob-bar-wrap"><div class="prob-bar" id="bar-I"></div></div>
+    </div>
+    <div class="sq-cell" id="cell-O">
+      <div class="sq-cell-label">O — Particular negative</div>
+      <div class="sq-cell-prop">Some S is not M</div>
+      <div class="sq-cell-val" id="val-O">P = 0.38</div>
+      <div class="prob-bar-wrap"><div class="prob-bar" id="bar-O"></div></div>
+    </div>
+  </div>
+
+  <div class="section-label">Logical relationships</div>
+  <div class="rel-grid">
+    <div class="rel-item">
+      <div class="rel-name">Subaltern A→I</div>
+      <div class="rel-desc">All S is M ⟹ Some S is M</div>
+      <span class="rel-status" id="r-sub-ai"></span>
+    </div>
+    <div class="rel-item">
+      <div class="rel-name">Subaltern E→O</div>
+      <div class="rel-desc">No S is M ⟹ Some S is not M</div>
+      <span class="rel-status" id="r-sub-eo"></span>
+    </div>
+    <div class="rel-item">
+      <div class="rel-name">Contraries A/E</div>
+      <div class="rel-desc">Both cannot be simultaneously true</div>
+      <span class="rel-status" id="r-contr"></span>
+    </div>
+    <div class="rel-item">
+      <div class="rel-name">Contradictories A/O</div>
+      <div class="rel-desc">Exactly one must be true</div>
+      <span class="rel-status" id="r-contra"></span>
+    </div>
+  </div>
+
+  <div class="inference-box" id="inference-text"></div>
+</div>
+
+<div id="tab-dist" style="display:none">
+  <div class="card">
+    <div class="section-label">Distribution parameters</div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">Mean overlap μ</span>
+        <input type="range" id="d-mean" min="10" max="90" value="65" step="1" oninput="drawDist()">
+      </div>
+      <span class="val-badge" id="d-mean-val">65</span>
+      <div class="ctrl-group">
+        <span class="ctrl-label">Spread σ</span>
+        <input type="range" id="d-sigma" min="5" max="30" value="12" step="1" oninput="drawDist()">
+      </div>
+      <span class="val-badge" id="d-sigma-val">12</span>
+    </div>
+    <div class="chart-wrap"><canvas id="dist-canvas" role="img" aria-label="Normal distribution curve showing overlap between S and M populations. Shaded region under curve right of threshold represents proportion satisfying All S is M.">Normal distribution visualizing P(All S is M) as the area under the curve.</canvas></div>
+    <div class="inference-box" id="dist-inference" style="margin-top:.75rem"></div>
+  </div>
+</div>
+
+<div id="tab-syllogism" style="display:none">
+  <div class="card">
+    <div class="section-label">Probabilistic syllogism</div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">P(All M is P) — major premise</span>
+        <input type="range" id="s-major" min="0" max="100" value="80" step="1" oninput="updateSyllogism()">
+      </div>
+      <span class="val-badge" id="s-major-val">80%</span>
+    </div>
+    <div class="controls">
+      <div class="ctrl-group">
+        <span class="ctrl-label">P(All S is M) — minor premise</span>
+        <input type="range" id="s-minor" min="0" max="100" value="75" step="1" oninput="updateSyllogism()">
+      </div>
+      <span class="val-badge" id="s-minor-val">75%</span>
+    </div>
+    <div style="background:var(--color-background-secondary);border:.5px solid var(--color-border-tertiary);border-radius:var(--border-radius-md);padding:1rem;margin-top:.5rem">
+      <div style="font-size:13px;margin-bottom:8px;font-weight:500">Reasoning chain</div>
+      <div style="font-size:13px;color:var(--color-text-secondary);line-height:2" id="syl-chain"></div>
+    </div>
+    <div class="chart-wrap" style="height:120px;margin-top:1rem"><canvas id="syl-canvas" role="img" aria-label="Bar chart showing probability of each conclusion proposition.">Bar chart of syllogism conclusion probabilities.</canvas></div>
+  </div>
+</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const pct=(v)=>Math.round(v*100)+'%';
+const col=(v)=>v>0.66?'#1D9E75':v>0.33?'#378ADD':'#E24B4A';
+
+function getProbabilities(pA){
+  const pA_n=pA/100;
+  const pE=clamp(1-pA_n-0.05+Math.random()*0,0,1-pA_n);
+  const pE_v=clamp((1-pA_n)*0.35,0,1);
+  const pI=clamp(pA_n+(1-pA_n)*0.9,0,1);
+  const pO=clamp((1-pA_n)*0.55+0.05,0,1);
+  return{A:pA_n,E:pE_v,I:pI,O:pO};
+}
+
+function update(){
+  const v=+document.getElementById('p-all').value;
+  document.getElementById('p-all-val').textContent=v+'%';
+  document.getElementById('prem-text').textContent=v+'% of S is M';
+  const p=getProbabilities(v);
+  const cells=['A','E','I','O'];
+  cells.forEach(c=>{
+    const val=p[c];
+    document.getElementById('val-'+c).textContent='P ≈ '+val.toFixed(2);
+    const bar=document.getElementById('bar-'+c);
+    bar.style.width=(val*100)+'%';
+    bar.style.background=col(val);
+    const cell=document.getElementById('cell-'+c);
+    cell.style.borderColor=val>0.5?'#185FA5':'var(--color-border-tertiary)';
+  });
+  const subAI=p.I>=p.A;
+  const subEO=p.O>=p.E;
+  const contr=p.A+p.E<=1.05;
+  const contra=Math.abs(p.A+(1-p.O)-1)<0.25;
+  const setR=(id,holds,label)=>{
+    const el=document.getElementById(id);
+    el.className='rel-status '+(holds?'status-holds':'status-prob');
+    el.textContent=holds?'Holds (P=1)':label;
+  };
+  setR('r-sub-ai',p.A>0.95,'P≈'+p.I.toFixed(2));
+  setR('r-sub-eo',p.E<0.05,'P≈'+p.O.toFixed(2));
+  setR('r-contr',contr,'~satisfied');
+  setR('r-contra',contra,'~satisfied');
+  const inf=document.getElementById('inference-text');
+  if(v>=85)inf.innerHTML='<strong>Near-classical regime.</strong> P(A)≈1 — subaltern inference to I holds with near certainty. The Square behaves like classical binary logic.';
+  else if(v>=50)inf.innerHTML='<strong>Probabilistic regime.</strong> With P(A)='+v+'%, the subaltern P(Some S is M)≈'+pct(p.I)+'. AI can propagate confidence down to particular propositions, weighted by evidence strength.';
+  else inf.innerHTML='<strong>Weak evidence regime.</strong> P(A) is low — universal affirmation unlikely. AI shifts weight toward O: "Some S is <em>not</em> M" (P≈'+pct(p.O)+'). Particular negatives dominate the reasoning.';
+}
+
+let distChart=null;
+function drawDist(){
+  const mean=+document.getElementById('d-mean').value;
+  const sigma=+document.getElementById('d-sigma').value;
+  document.getElementById('d-mean-val').textContent=mean;
+  document.getElementById('d-sigma-val').textContent=sigma;
+  const labels=[],data=[],colors=[];
+  const threshold=50;
+  for(let x=0;x<=100;x+=2){
+    const y=Math.exp(-0.5*((x-mean)/sigma)**2)/(sigma*Math.sqrt(2*Math.PI))*100;
+    labels.push(x);data.push(+y.toFixed(3));
+    colors.push(x>=threshold?'rgba(29,158,117,0.55)':'rgba(55,138,221,0.4)');
+  }
+  const pAll=labels.reduce((acc,x,i)=>acc+(x>=threshold?data[i]:0),0)/labels.reduce((a,v)=>a+v,0);
+  document.getElementById('dist-inference').innerHTML=
+    'With μ='+mean+' and σ='+sigma+', approximately <strong>'+Math.round(pAll*100)+'%</strong> of the distribution falls above the threshold (green). '+(pAll>0.85?'This supports near-classical "All S is M."':pAll>0.5?'This creates a probabilistic "~'+Math.round(pAll*100)+'% of S is M" premise for AI reasoning.'
+    :'Most of S lies outside M — "Some S is not M" (O) dominates.');
+  const ctx=document.getElementById('dist-canvas').getContext('2d');
+  if(distChart)distChart.destroy();
+  distChart=new Chart(ctx,{type:'bar',data:{labels,datasets:[{data,backgroundColor:colors,borderWidth:0,borderRadius:2,barPercentage:1.0,categoryPercentage:1.0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>'density: '+d.raw}}},scales:{x:{ticks:{maxTicksLimit:6,color:'rgba(128,128,128,.7)'},grid:{display:false}},y:{ticks:{maxTicksLimit:4,color:'rgba(128,128,128,.7)'},grid:{color:'rgba(128,128,128,.1)'}}}}});
+}
+
+let sylChart=null;
+function updateSyllogism(){
+  const major=+document.getElementById('s-major').value;
+  const minor=+document.getElementById('s-minor').value;
+  document.getElementById('s-major-val').textContent=major+'%';
+  document.getElementById('s-minor-val').textContent=minor+'%';
+  const pAllSP=Math.round((major/100)*(minor/100)*100);
+  const pSomeP=Math.min(100,Math.round(pAllSP+((100-pAllSP)*0.7)));
+  const pNoSP=Math.max(0,Math.round((100-major)*0.4));
+  document.getElementById('syl-chain').innerHTML=
+    'Major: <strong>'+major+'%</strong> of M is P<br>'+
+    'Minor: <strong>'+minor+'%</strong> of S is M<br>'+
+    '─────────────────────────<br>'+
+    '∴ <strong>~'+pAllSP+'%</strong> of S is P &nbsp;<em>(probabilistic chain rule)</em><br>'+
+    '&nbsp;&nbsp;<span style="color:#1D9E75">Some S is P</span> with P ≈ <strong>'+pSomeP+'%</strong>';
+  const ctx2=document.getElementById('syl-canvas').getContext('2d');
+  if(sylChart)sylChart.destroy();
+  sylChart=new Chart(ctx2,{type:'bar',data:{labels:['All S is P','Some S is P','No S is P'],datasets:[{data:[pAllSP,pSomeP,pNoSP],backgroundColor:['rgba(29,158,117,.7)','rgba(55,138,221,.7)','rgba(226,75,74,.65)'],borderRadius:6,borderWidth:0}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:d=>d.raw+'%'}}},scales:{x:{min:0,max:100,ticks:{callback:v=>v+'%',maxTicksLimit:6,color:'rgba(128,128,128,.7)'},grid:{color:'rgba(128,128,128,.1)'}},y:{ticks:{color:'rgba(128,128,128,.7)'},grid:{display:false}}}}});
+}
+
+function setTab(t){
+  ['square','dist','syllogism'].forEach(id=>{
+    document.getElementById('tab-'+id).style.display=id===t?'block':'none';
+  });
+  document.querySelectorAll('.tab').forEach((el,i)=>{
+    el.classList.toggle('active',['square','dist','syllogism'][i]===t);
+  });
+  if(t==='dist')drawDist();
+  if(t==='syllogism')updateSyllogism();
+}
+
+update();
+</script>
